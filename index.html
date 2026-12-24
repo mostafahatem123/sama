@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سما بسبوسة</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#0d0d22}
+body{min-height:100vh;min-height:100dvh;color:#fdf3e1;text-align:center;font-family:"Geeza Pro","Noto Naskh Arabic","Traditional Arabic",serif;
+background:linear-gradient(#0d0d22,#261548 60%,#5c2a5e) fixed;overflow-x:hidden}
+.screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:8vh 22px 32px;animation:fade .8s}
+[hidden]{display:none!important}
+h1{font-weight:400;font-size:2rem;line-height:1.6}
+.moon{font-size:4.2rem;margin:26px 0}
+input{width:min(230px,80%);padding:11px 18px;border-radius:30px;border:2px solid #f6cd72;font-size:16px;text-align:center;background:#fff;color:#222}
+button{font-family:inherit;cursor:pointer;border:0}
+.btn{background:#f6cd72;color:#2a1740;border-radius:30px;padding:10px 24px;font-size:1rem;margin-top:12px}
+#err{min-height:1.6em;margin-top:12px;color:#ffb3c1}
+#count{margin-top:6px;opacity:.85}
+#sky{position:relative;width:min(340px,100%);aspect-ratio:1/.95;margin-top:18px;direction:ltr}
+#sky svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#heart{fill:#8a1c42;fill-opacity:0;stroke:#f6cd72;stroke-width:.6;stroke-dasharray:400;stroke-dashoffset:400}
+#sky.done #heart{fill-opacity:.55;stroke-dashoffset:0;transition:stroke-dashoffset 2.2s,fill-opacity 1.5s 1.8s}
+.star{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;background:none;color:#8b86a8;opacity:.5;font-size:1.7rem;line-height:48px;animation:twinkle 3s infinite}
+.star.on{color:#f9d374;opacity:1;text-shadow:0 0 12px #f9d374aa;animation:pop .5s}
+#msg{min-height:4.2em;margin-top:18px;font-size:1.15rem;line-height:1.8;max-width:320px}
+#end{margin-top:10px;animation:fade 1.2s}
+#end h2{font-weight:400;font-size:1.6rem;line-height:1.7}
+#end p{margin-top:12px}
+#end .btn{margin-inline:5px}
+.drop{position:fixed;top:-30px;pointer-events:none;animation:fall linear forwards}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+@keyframes twinkle{50%{opacity:.25}}
+@keyframes pop{50%{transform:scale(1.7)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<section class="screen" id="lock">
+  <h1>السما اللي جوا فيها نجوم<br></h1>
+  <div class="moon">🌙</div>
+  <form id="form">
+    <input id="pass" type="password" inputmode="numeric" placeholder="الباسورد" autocomplete="off"><br>
+    <button class="btn">افتح السما</button>
+  </form>
+  <p id="err" aria-live="polite"></p>
+</section>
+
+<section class="screen" id="game" hidden style="padding-top:5vh">
+  <h1>نوّري النجوم</h1>
+  <p id="count"></p>
+  <div id="sky">
+    <svg viewBox="0 0 100 95"><polygon id="heart"/></svg>
+  </div>
+  <p id="msg" aria-live="polite">دوسي على أي نجمة</p>
+  <div id="end" hidden>
+    <h2>شكرا للصدفة اللي عرفتني علي اجمل بنت <br>❤️</h2>
+    <div id="ask">
+      <p>سنة 2027 مع بعض ؟</p>
+      <button class="btn yes">أكيد</button><button class="btn yes">طبعًا</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ===== غيّر الكلام من هنا ===== */
+const PASSWORD = "2027";
+const MESSAGES = [            // رسالة لكل نجمة، بالترتيب اللي هتدوس بيه
+  "من أول ما عرفتِك و انا احسن بكتير بسببك و بحاول اخليكي انتي كمان احسن معايا",
+  "اني اسمع صوتك و ضحكتك الجميلة بتهون عليا حاجات كتير اوي و دي احلي حاجة بسمعها بجد",
+  "انا فخور بيكي يا بسبوسة فرحان انك في حياتي وجودك في حياتي مهون عليا حاجات كتير اوي و بحاول دايما اني اكون كده معاكي ",
+  "لما بتكلم معاكي بكون علي طبيعتي و بفرح تلقائي كده لما اشوفك بعتي ",
+  "أي حاجة بتحصلي في حياتي بتكوني اول واحدة اجي عشان احكيلك كل حاجة و تسمعيني ",
+  "بحب اسمعك جدا و تحكيلي يومك و اهون عليكي اي تعب و افرحك",
+  "وجودك في حياتي مهون عليا حاجات كتير اوي بجد",
+  "هحاول دايما اهون عليكي اي حاجة و اي تعب و افرحك دايما يبسبوسة لانك تستاهلي كده ",
+  "هفضل اشجعك تحققي كل اللي بتتمنيه و اكون في حياتك داعم و ساندك عشان تبقي فرحانة في حياتك و تحققي اللي بتتمنيه",
+  "شكرا علي كل حاجة حلوة عملتيها يا بسمه بجد❤️"
+];
+const FINAL = "فخور بيكي يبسبوسة و ان شاء الله مع بعض دايما ❤️";   // بتظهر بعد زرار أكيد / طبعًا
+/* ============================== */
+
+const P = [[50,23],[62,9],[80,12],[90,31],[74,60],[50,88],[26,60],[10,31],[20,12],[38,9]];
+const $ = id => document.getElementById(id);
+let lit = 0;
+const count = () => $("count").textContent = lit + " من " + P.length;
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const v = $("pass").value.trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  if (v !== PASSWORD) { $("err").textContent = "الباسورد غلط، جرّبي تاني"; return; }
+  $("pass").blur(); $("lock").hidden = true; $("game").hidden = false; scrollTo(0,0);
+};
+
+$("heart").setAttribute("points", P.join(" "));
+P.forEach(([x,y], i) => {
+  const b = document.createElement("button");
+  b.className = "star"; b.textContent = "★"; b.setAttribute("aria-label", "نجمة " + (i+1));
+  b.style.cssText = `left:${x}%;top:${y/95*100}%;animation-delay:${i*.27}s`;
+  b.onclick = () => {
+    if (b.classList.contains("on")) { $("msg").textContent = b.dataset.msg; return; }
+    b.dataset.msg = MESSAGES[lit]; b.classList.add("on");
+    $("msg").textContent = MESSAGES[lit]; lit++; count();
+    if (lit === P.length) {
+      $("sky").classList.add("done");
+      setTimeout(() => { $("end").hidden = false; $("end").scrollIntoView({behavior:"smooth",block:"end"}); }, 2600);
+    }
+  };
+  $("sky").appendChild(b);
+});
+count();
+
+document.querySelectorAll(".yes").forEach(b => b.onclick = () => {
+  $("ask").innerHTML = "<h2></h2>"; $("ask").firstChild.textContent = FINAL;
+  for (let i = 0; i < 40; i++) {
+    const h = document.createElement("span");
+    h.className = "drop"; h.textContent = ["❤️","✨","💛"][i%3];
+    h.style.cssText = `left:${Math.random()*95}vw;animation-duration:${2+Math.random()*3}s;animation-delay:${Math.random()*1.5}s`;
+    document.body.appendChild(h); setTimeout(() => h.remove(), 7000);
+  }
+});
+</script>
+</body>
+</html>
